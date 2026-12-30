@@ -9,31 +9,27 @@ theorem chineseRemainder_k_equations
     (n : Fin k → ℕ)
     (h_coprime : ∀ i j : Fin k, i ≠ j → Nat.Coprime (n i) (n j))
     (a : Fin k → ℤ)
-    (hn : ∀ i : Fin k, n i > 0)
-    (hk : k ≥ 2) :
+    (hn : ∀ i : Fin k, n i > 0) :
   ∃ x : ℤ, ∀ i : Fin k, x ≡ a i [ZMOD (n i : ℤ)] := by
   let N : ℕ := ∏ i : Fin k, n i
   let Ni : Fin k → ℕ := fun i => N / n i
   let x : Fin k → ℤ := fun i => Int.gcdA (Ni i : ℤ) (n i : ℤ)
-
   let xans : ℤ := ∑ i : Fin k, a i * ↑(Ni i) * x i
 
   use xans
   intro i
-
-  have h_Ni_div : ∀ j : Fin k, i ≠j → (n i : ℤ) ∣ (Ni j : ℤ) := by
+  have h_Ni_div : ∀ j : Fin k, i ≠ j → (n i : ℤ) ∣ (Ni j : ℤ) := by
     intro j hj
-    
     have h_i_div_N : n i ∣ N := by
       apply Finset.dvd_prod_of_mem
       exact Finset.mem_univ i
-    
+
     have h_j_div_N : n j ∣ N := by
       apply Finset.dvd_prod_of_mem
       exact Finset.mem_univ j
-    
+
     have h_coprime_ij : Nat.Coprime (n i) (n j) := h_coprime i j hj
-    
+
     have h_div_mul : n i ∣ n j * (N / n j) := by
       convert h_i_div_N using 1
       calc
@@ -44,14 +40,12 @@ theorem chineseRemainder_k_equations
       Nat.Coprime.dvd_of_dvd_mul_left h_coprime_ij h_div_mul
     exact Int.coe_nat_dvd.mpr h_nat_div
 
-
   have h_Ni_zero : ∀ j : Fin k, i ≠ j → (Ni j : ℤ) ≡ 0 [ZMOD n i] := by
     intro j hj
     exact Int.modEq_zero_iff_dvd.mpr (h_Ni_div j hj)
 
   have h_Ni_inv : (Ni i : ℤ) * x i ≡ 1 [ZMOD n i] := by
     have h_coprime_Ni : Nat.Coprime (Ni i) (n i) := by
-      
       have h_Ni_mul : Ni i * n i = N := by
         exact Nat.div_mul_cancel (Finset.dvd_prod_of_mem _ (Finset.mem_univ i))
 
@@ -135,9 +129,9 @@ theorem chineseRemainder_k_equations
           have : (Ni j : ℤ) ≡ 0 [ZMOD n i] := h_Ni_zero j (Ne.symm hji)
           show a j * ↑(Ni j) * x j ≡ 0 [ZMOD n i]
           calc
-            a j * ↑(Ni j) * x j ≡ a j * 0 * x j [ZMOD n i] := by rel[this]
+            a j * ↑(Ni j) * x j ≡ a j * 0 * x j [ZMOD n i] := by rel [this]
             _ = 0 := by ring
-      --Finally, we can use this to show the sums are congruent
+      -- Finally, we can use this to show the sums are congruent
       change (∑ j : Fin k, a j * ↑(Ni j) * x j) ≡ a i * ↑(Ni i) * x i [ZMOD n i]
       rw [Int.modEq_comm, Int.modEq_iff_dvd]
       have h_sum_eq : ∑ j : Fin k, (if j = i then a i * ↑(Ni i) * x i else 0) = a i * ↑(Ni i) * x i := by
@@ -154,4 +148,3 @@ theorem chineseRemainder_k_equations
     _ ≡ a i * 1 [ZMOD n i] := by
       rw [mul_assoc]
       exact Int.ModEq.mul_left _ h_Ni_inv
-    _ = a i := by ring
