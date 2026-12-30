@@ -21,56 +21,44 @@ theorem chineseRemainder_k_equations
   use xans
   intro i
 
-
-
-  -- Key lemma: Ni j is divisible by n i when j ≠ i
   have h_Ni_div : ∀ j : Fin k, i ≠j → (n i : ℤ) ∣ (Ni j : ℤ) := by
     intro j hj
-    -- n i divides N
+    
     have h_i_div_N : n i ∣ N := by
       apply Finset.dvd_prod_of_mem
       exact Finset.mem_univ i
-    -- n j divides N
+    
     have h_j_div_N : n j ∣ N := by
       apply Finset.dvd_prod_of_mem
       exact Finset.mem_univ j
-    -- n i and n j are coprime
+    
     have h_coprime_ij : Nat.Coprime (n i) (n j) := h_coprime i j hj
-    -- Prove n i | (n j * (N / n j)) = N
+    
     have h_div_mul : n i ∣ n j * (N / n j) := by
       convert h_i_div_N using 1
       calc
         n j * (N / n j) = N / n j * n j := by ring
         _ = N := by apply (Nat.div_mul_cancel h_j_div_N)
 
-    -- Therefore n i | (N / n j) by coprimality
     have h_nat_div : n i ∣ Ni j :=
       Nat.Coprime.dvd_of_dvd_mul_left h_coprime_ij h_div_mul
     exact Int.coe_nat_dvd.mpr h_nat_div
 
 
-  -- Therefore Ni j ≡ 0 (mod n i) when j ≠ i
   have h_Ni_zero : ∀ j : Fin k, i ≠ j → (Ni j : ℤ) ≡ 0 [ZMOD n i] := by
     intro j hj
     exact Int.modEq_zero_iff_dvd.mpr (h_Ni_div j hj)
 
-  -- And Ni i * x i ≡ 1 (mod n i) from Bézout
   have h_Ni_inv : (Ni i : ℤ) * x i ≡ 1 [ZMOD n i] := by
-  -- Prove coprimality directly
     have h_coprime_Ni : Nat.Coprime (Ni i) (n i) := by
-      -- Use the fact that gcd(Ni i, n i) divides gcd(N, n i) = n i
-      -- and also divides Ni i = N / n i
-      -- Since n i divides N and Ni i * n i = N, we have gcd(Ni i, n i) = 1
+      
       have h_Ni_mul : Ni i * n i = N := by
         exact Nat.div_mul_cancel (Finset.dvd_prod_of_mem _ (Finset.mem_univ i))
 
       apply Nat.coprime_of_dvd
       intro d hd_prime hd_Ni hd_ni
-      -- d divides both Ni i and n i
-      -- d is prime and divides n i
-      -- If d divides Ni i = ∏ (j ≠ i) n j, then d divides some n j with j ≠ i
+
       have : ∃ j : Fin k, j ≠ i ∧ d ∣ n j := by
-  -- First establish that d divides the product
         have h_d_div_prod : d ∣ ∏ j in Finset.univ.erase i, n j := by
           have h_Ni_eq : Ni i = ∏ j in Finset.univ.erase i, n j := by
             show (∏ j : Fin k, n j) / n i = ∏ j in Finset.univ.erase i, n j
@@ -81,10 +69,9 @@ theorem chineseRemainder_k_equations
           rw [← h_Ni_eq]
           exact hd_Ni
 
-        -- Convert Nat.Prime to Prime
         have hd_prime' : Prime d := Nat.Prime.prime hd_prime
 
-        -- Use generalized induction tracking that we're on Finset.univ.erase i
+        -- Use generalized induction tracking that we are on Finset.univ.erase i
         classical
         suffices ∀ (s : Finset (Fin k)), s ⊆ Finset.univ.erase i → d ∣ ∏ j in s, n j → ∃ j ∈ s, d ∣ n j by
           obtain ⟨j, hj_mem, hj_dvd⟩ := this (Finset.univ.erase i) (le_refl _) h_d_div_prod
@@ -109,13 +96,13 @@ theorem chineseRemainder_k_equations
             exact ⟨Finset.mem_insert_of_mem hj_mem, hj_dvd⟩
 
       obtain ⟨j, hj_ne, hd_nj⟩ := this
-      -- But n i and n j are coprime, contradiction
+      -- n i and n j are coprime, contradiction
       have h_cop := h_coprime i j hj_ne.symm
       have : d ∣ Nat.gcd (n i) (n j) := Nat.dvd_gcd hd_ni hd_nj
       rw [h_cop.gcd_eq_one] at this
       exact Nat.Prime.not_dvd_one hd_prime this
 
-    -- Bezout's identity
+    -- Bezout's identity introduction
     have h_bezout : (x i) * (Ni i : ℤ) + Int.gcdB (Ni i : ℤ) (n i : ℤ) * (n i : ℤ) = 1 := by
       have := Int.gcd_eq_gcd_ab (Ni i : ℤ) (n i : ℤ)
       simp only [Int.coe_nat_gcd, Nat.Coprime.gcd_eq_one h_coprime_Ni, Int.ofNat_one] at this
@@ -134,7 +121,6 @@ theorem chineseRemainder_k_equations
             exact Int.ModEq.neg h_zero
         _ ≡ 1 [ZMOD ↑(n i)] := by norm_num
     exact this
-    -- Ni i and n i are coprime because Ni i is the product of all n j where j ≠ i
   calc
     xans ≡ a i * ↑(Ni i) * x i [ZMOD n i] := by
       have h_term_equiv : ∀ j : Fin k,
@@ -151,7 +137,7 @@ theorem chineseRemainder_k_equations
           calc
             a j * ↑(Ni j) * x j ≡ a j * 0 * x j [ZMOD n i] := by rel[this]
             _ = 0 := by ring
-      -- Now use this to show the sums are congruent
+      --Finally, we can use this to show the sums are congruent
       change (∑ j : Fin k, a j * ↑(Ni j) * x j) ≡ a i * ↑(Ni i) * x i [ZMOD n i]
       rw [Int.modEq_comm, Int.modEq_iff_dvd]
       have h_sum_eq : ∑ j : Fin k, (if j = i then a i * ↑(Ni i) * x i else 0) = a i * ↑(Ni i) * x i := by
